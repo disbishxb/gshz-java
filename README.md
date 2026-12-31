@@ -1,8 +1,8 @@
 # GSHZ Java 1.0
 
-Pure Java reader and writer for [GSHZ 1 indexed archives](https://github.com/disbishxb/gshz-archive). MIT. Uses io.airlift:aircompressor:0.27 for Zstandard. The dependency is separate from the library JAR. Requires a compatible little-endian runtime with sun.misc.Unsafe access. No JNI library is shipped.
+Pure Java reader and writer for [GSHZ 1 indexed archives](https://github.com/disbishxb/gshz-archive). MIT for GSHZ code. Includes a relocated Apache-2.0 Zstd codec adapted from Aircompressor 0.27. See src/main/resources/META-INF. No external runtime dependencies or JNI.
 
-纯 Java 读写库。Gradle 子项目直接添加 `implementation project(':gshz-java')`，并在 settings.gradle 注册对应路径。手动使用 JAR 时也要添加 Aircompressor 0.27。建议 JDK 17。
+纯 Java 读写库。Gradle 子项目直接添加 `implementation project(':gshz-java')`，并在 settings.gradle 注册对应路径。手动集成只需一个 JAR。建议 JDK 17。
 
 ```java
 import io.github.disbishxb.gshz.GshzArchive;

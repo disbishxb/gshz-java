@@ -1,6 +1,6 @@
 package io.github.disbishxb.gshz;
 
-import io.airlift.compress.zstd.*;
+import io.github.disbishxb.gshz.internal.zstd.*;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
