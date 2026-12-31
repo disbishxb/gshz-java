@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.*;
 
-/** Streaming GSHZ v1. Callers own all streams. */
+/** Legacy prototype. Callers own all streams. */
 public final class Gshz {
   private Gshz() {}
 

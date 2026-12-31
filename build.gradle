@@ -1,7 +1,11 @@
 plugins { id 'java-library' }
 group = 'io.github.disbishxb'
-version = '0.2.0-dev'
-sourceCompatibility = '1.8'
-targetCompatibility = '1.8'
+version = '1.0.0'
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+    withSourcesJar()
+}
 repositories { mavenCentral() }
 dependencies { implementation 'io.airlift:aircompressor:0.27' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

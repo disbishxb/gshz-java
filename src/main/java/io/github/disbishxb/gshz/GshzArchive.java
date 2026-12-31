@@ -7,15 +7,25 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.CRC32;
 
-/** Experimental seekable GSHZ. Not a frozen interchange format. */
-public final class Draft {
-  private Draft() {}
+/** GSHZ 1.0 indexed archives. Instances are single-threaded. */
+public final class GshzArchive {
+  private GshzArchive() {}
 
-  static final byte[] MAGIC = "GSHZdev2".getBytes(StandardCharsets.US_ASCII);
-  static final int MAX = 4 << 20, INDEX = 64 << 20;
+  static final byte[] MAGIC = "GSHZ1IDX".getBytes(StandardCharsets.US_ASCII);
+  static final int MAX = 4 << 20, INDEX = 16 << 20;
 
   static void check(boolean ok) throws IOException {
     if (!ok) throw new IOException("Invalid archive or limit exceeded");
+  }
+
+  static void register(Map<String, Boolean> names, String name, boolean dir) throws IOException {
+    String[] parts = name.split("/", -1);
+    check(parts.length <= 128);
+    for (String p : parts) {
+      String base = p.split("\\.", 2)[0].replaceFirst(" +$", "").toUpperCase(Locale.ROOT);
+      check(!base.equals("CONIN$") && !base.equals("CONOUT$") && !base.matches("(COM|LPT)[¹²³]"));
+    }
+    Gshz.register(names, name, dir);
   }
 
   static byte[] take(DataInput in, int n) throws IOException {
@@ -95,8 +105,25 @@ public final class Draft {
     final List<Block> blocks = new ArrayList<>();
     final Map<String, int[]> files = new LinkedHashMap<>();
     boolean protect;
+    private long remaining;
+    private boolean degraded;
+
+    public boolean hasIndexDamage() {
+      return degraded;
+    }
+
+    private byte[] load(Block b) throws IOException {
+      check(remaining >= b.raw);
+      remaining -= b.raw;
+      return b.load(f, protect);
+    }
 
     public Reader(File file) throws IOException {
+      this(file, 64L << 30);
+    }
+
+    public Reader(File file, long workLimit) throws IOException {
+      remaining = workLimit;
       f = new RandomAccessFile(file, "r");
       try {
         parse();
@@ -120,11 +147,15 @@ public final class Draft {
       long start = end - size * (1 + flag);
       f.seek(start);
       byte[] idx = take(f, size);
-      if (crc(idx) != sum && protect) idx = take(f, size);
+      if (protect) {
+        byte[] backup = take(f, size);
+        degraded = !Arrays.equals(idx, backup);
+        if (crc(idx) != sum) idx = backup;
+      }
       check(crc(idx) == sum);
       DataInputStream in = new DataInputStream(new ByteArrayInputStream(idx));
       int count = in.readInt();
-      check(count >= 0 && count <= in.available() / 12);
+      check(count >= 0 && count <= 100000 && count <= in.available() / 12);
       long pos = 8;
       for (int i = 0; i < count; i++) {
         int raw = in.readInt(), len = in.readInt();
@@ -134,7 +165,7 @@ public final class Draft {
       }
       check(pos == start);
       int total = in.readInt();
-      check(total >= 0 && total <= 1000000);
+      check(total >= 0 && total <= 100000);
       Map<String, Boolean> names = new HashMap<>();
       for (int i = 0; i < total; i++) {
         int n = in.readInt();
@@ -142,7 +173,7 @@ public final class Draft {
         String name =
             StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(take(in, n))).toString();
         int k = in.readInt();
-        Gshz.register(names, name, k == -1);
+        register(names, name, k == -1);
         if (k == -1) {
           files.put(name, null);
           continue;
@@ -162,7 +193,10 @@ public final class Draft {
         }
         files.put(name, refs);
       }
-      check(in.available() == 0);
+      while (in.available() > 0) {
+        int type = in.readInt(), len = in.readInt();
+        check(type > 0 && len >= 0 && len <= in.available() && in.skipBytes(len) == len);
+      }
     }
 
     public Set<String> names() {
@@ -188,7 +222,7 @@ public final class Draft {
       for (int j = 0; j < refs.length; j += 3) {
         int id = refs[j];
         if (cached != id) {
-          data = blocks.get(id).load(f, protect);
+          data = load(blocks.get(id));
           cached = id;
         }
         out.write(data, refs[j + 1], refs[j + 2]);
@@ -196,7 +230,7 @@ public final class Draft {
     }
 
     public void verify() throws IOException {
-      for (Block b : blocks) b.load(f, protect);
+      for (Block b : blocks) load(b);
     }
 
     public void close() throws IOException {
@@ -241,19 +275,21 @@ public final class Draft {
         byte[] p = parity(b, len);
         System.arraycopy(p, 0, b, len, p.length);
       }
+      check(blocks.size() < 100000);
       blocks.add(new Block(0, raw.length, len, crc(b)));
       out.write(b);
       if (seen.size() > 65536 || blocks.size() % 4 == 0) seen.clear();
     }
 
     void header(String name, boolean dir) throws IOException {
-      check(!stopped && names.size() < 1000000);
+      check(!stopped && names.size() < 100000);
       stopped = true;
       byte[] b = name.getBytes(StandardCharsets.UTF_8);
       check(b.length <= 4096 && name.equals(new String(b, StandardCharsets.UTF_8)));
-      Gshz.register(names, name, dir);
+      register(names, name, dir);
       entries.writeInt(b.length);
       entries.write(b);
+      check(body.size() + 4 <= INDEX);
     }
 
     public void directory(String name) throws IOException {
