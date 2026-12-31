@@ -1,5 +1,7 @@
 plugins { id 'java-library' }
 group = 'io.github.disbishxb'
-version = '0.1.0'
+version = '0.2.0-dev'
 sourceCompatibility = '1.8'
 targetCompatibility = '1.8'
+repositories { mavenCentral() }
+dependencies { implementation 'io.airlift:aircompressor:0.27' }

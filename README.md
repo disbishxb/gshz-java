@@ -1,3 +1,5 @@
+> Local experimental changes are described in [DRAFT.md](DRAFT.md). The dependency-free description below applies only to the original Gshz.java.
+
 # GSHZ Java · 0.1.0
 
 Streaming reader and writer for [GSHZ v1](https://github.com/disbishxb/gshz-archive). MIT. Java 8+, standard library only. No bundled native libraries or external processes. Uses the runtime's java.util.zip.

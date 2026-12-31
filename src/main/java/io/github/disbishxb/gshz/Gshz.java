@@ -17,7 +17,7 @@ public final class Gshz {
     if (!ok) throw new IOException("Invalid GSHZ data or limit exceeded");
   }
 
-  private static void register(Map<String, Boolean> names, String name, boolean dir)
+  static void register(Map<String, Boolean> names, String name, boolean dir)
       throws IOException {
     int i = name.lastIndexOf('/');
     check(
