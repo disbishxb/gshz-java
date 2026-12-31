@@ -1,0 +1,5 @@
+plugins { id 'java-library' }
+group = 'io.github.disbishxb'
+version = '0.1.0'
+sourceCompatibility = '1.8'
+targetCompatibility = '1.8'
